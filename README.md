@@ -1,53 +1,78 @@
 # Fleet Delivery Routing (`fleet-routing`)
 
-A Capacitated Vehicle Routing Problem (CVRP) solver and interactive map dashboard built with **Google OR-Tools**, **OSRM**, **Folium**, and **Streamlit**. It assigns delivery orders to a configurable mixed fleet and visualizes optimized routes on an interactive map.
+A Capacitated Vehicle Routing Problem (CVRP) solver, REST API, and interactive map dashboard built with **Google OR-Tools**, **OSRM**, **FastAPI**, **Folium**, and **Streamlit**.
 
 ## Features
 
-- **Configurable Fleet:** Add, edit, or remove vehicles and order capacities in the sidebar (defaults: `Fast Motorcycle` (5), `Small Van` (10), `Large Van` (20)).
-- **Flexible Order Input:**
-  - **CSV Upload:** Upload an orders CSV (such as `amazon_delivery.csv`), map latitude/longitude and optional order ID columns, choose how many orders to route (up to 100), and auto-detect or enter depot coordinates.
-  - **Manual Entry:** Edit orders and depot coordinates directly in an interactive table.
-- **Real Street Distance Matrix:** Queries the OSRM driving table API (`router.project-osrm.org`) to compute pairwise street distances between the depot and delivery stops.
-- **OR-Tools Optimization:** Solves the capacity-constrained routing problem with `PATH_CHEAPEST_ARC` and `GUIDED_LOCAL_SEARCH` (2-second search limit in the web app).
-- **Interactive Dashboard & Map:** Displays summary metrics (`Total Orders`, `Active Vehicles`, `Total Distance`), per-vehicle route filtering, an interactive **Folium** map (`CartoDB positron`) with color-coded routes and stops, and exports for both `.csv` and `.pkl` plans.
-- **Preloaded Startup Plan:** Automatically loads `fleet_plan.pkl` on startup if present.
+- **REST API (`api.py`):** FastAPI backend with CORS enabled and interactive Swagger docs (`/docs`):
+  - `GET /health`: Service health & default plan status.
+  - `GET /default-plan`: Returns the precomputed `fleet_plan.pkl` routes as JSON with polyline coordinates.
+  - `POST /optimize`: Accepts JSON fleet, depot coordinates, and orders; returns optimized routes, distances, and coordinates per vehicle.
+  - `POST /optimize-csv`: Accepts an uploaded CSV file (such as `amazon_delivery.csv`) and returns the optimized plan JSON.
+- **Interactive Streamlit Dashboard (`app (1).py`):** Configurable sidebar fleet editor, CSV upload & manual entry tabs, summary metrics, CSV/PKL downloads, and a **Folium** map.
+- **Real Street Distances + OR-Tools:** Queries OSRM (`router.project-osrm.org`) and solves capacity-constrained routes with `PATH_CHEAPEST_ARC` + `GUIDED_LOCAL_SEARCH`.
 
 ## Project Structure
 
 ```text
 .
-├── app (1).py            # Streamlit web application & Folium map dashboard
-├── fleet_routing.ipynb   # Notebook to compute a plan offline and export fleet_plan.pkl
-├── fleet_plan.pkl        # Precomputed routing plan loaded by default on startup
-├── amazon_delivery.csv   # Sample delivery dataset
-├── requirements.txt      # Python dependencies
-└── README.md             # Project documentation
+├── api.py                 # FastAPI REST API server
+├── app (1).py             # Streamlit web application & Folium map dashboard
+├── routing_engine.py      # Shared OSRM + OR-Tools solver & plan loader
+├── requirements.txt       # Python dependencies
+├── Dockerfile             # Container config for Render / Hugging Face Spaces
+├── fleet_routing.ipynb    # Notebook to compute a plan offline and export fleet_plan.pkl
+├── fleet_plan.pkl         # Precomputed routing plan loaded by default
+├── amazon_delivery.csv    # Sample delivery dataset
+└── README.md              # Project documentation
 ```
 
 ## Getting Started
 
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/mohamedyousef356ff-a11y/fleet-routing.git
-cd fleet-routing
-```
-
-### 2. Install dependencies
+### 1. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. Run the Streamlit app
+### 2. Run the FastAPI server
+
+```bash
+uvicorn api:app --host 0.0.0.0 --port 8002
+```
+
+- Interactive API docs: `http://localhost:8002/docs`
+- Example `POST /optimize` payload:
+
+```json
+{
+  "fleet": [
+    { "vehicle": "Fast Motorcycle", "capacity": 5 },
+    { "vehicle": "Small Van", "capacity": 10 }
+  ],
+  "depot": [30.0444, 31.2357],
+  "orders": [
+    { "order_id": "ORD-1", "lat": 30.0561, "lon": 31.2394 },
+    { "order_id": "ORD-2", "lat": 30.0626, "lon": 31.2497 }
+  ]
+}
+```
+
+### 3. Run the Streamlit UI (Optional)
 
 ```bash
 streamlit run "app (1).py"
 ```
 
-> **Note:** Computing new routes calls the public OSRM routing server (`http://router.project-osrm.org/table/v1/driving/...`), so an active internet connection is required when optimizing new CSV or manual orders.
+## Free Deployment
 
-## Generating a New Default Plan Offline
+You can host this API for free on either **Render** or **Hugging Face Spaces**:
 
-Run `fleet_routing.ipynb` to load `amazon_delivery.csv`, compute the OSRM distance matrix, solve with OR-Tools, and regenerate `fleet_plan.pkl`.
+- **Render (Free Web Service, 512 MB RAM):**
+  1. Connect this GitHub repository on https://render.com (`New` -> `Web Service`).
+  2. Set **Build Command:** `pip install -r requirements.txt`
+  3. Set **Start Command:** `uvicorn api:app --host 0.0.0.0 --port $PORT`
+- **Hugging Face Spaces (Free Docker Space, 16 GB RAM):**
+  1. Create a **Docker** Space on https://huggingface.co/spaces and push this repo (uses the included `Dockerfile`).
+
+> **Note:** Optimizing new orders calls the public OSRM server (`http://router.project-osrm.org/table/v1/driving/...`), so an active internet connection is required for `/optimize` and `/optimize-csv`.

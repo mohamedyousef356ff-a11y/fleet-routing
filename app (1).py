@@ -1,88 +1,18 @@
-import os
 import pickle
-import requests
 import pandas as pd
 import folium
 import streamlit as st
 from streamlit.components.v1 import html
-from ortools.constraint_solver import routing_enums_pb2, pywrapcp
+
+from routing_engine import load_saved_plan, solve_routing
 
 st.set_page_config(page_title="Fleet Delivery Routing", layout="wide")
 
 VEHICLE_COLORS = ["#1f77b4", "#d62728", "#2ca02c", "#9467bd", "#ff7f0e", "#8c564b"]
 
-def osrm_matrix(locations):
-    coords = ";".join(f"{lon},{lat}" for lat, lon in locations)
-    url = f"http://router.project-osrm.org/table/v1/driving/{coords}?annotations=distance"
-    resp = requests.get(url, timeout=30)
-    resp.raise_for_status()
-    return [[int(d or 0) for d in row] for row in resp.json()["distances"]]
-
-def solve_routing(fleet, depot, stops, order_ids=None):
-    locations = [depot] + stops
-    matrix = osrm_matrix(locations)
-
-    capacities = [cap for _, cap in fleet]
-    demands = [0] + [1] * len(stops)
-
-    manager = pywrapcp.RoutingIndexManager(len(locations), len(fleet), 0)
-    routing = pywrapcp.RoutingModel(manager)
-
-    dist_cb = routing.RegisterTransitCallback(
-        lambda i, j: matrix[manager.IndexToNode(i)][manager.IndexToNode(j)]
-    )
-    routing.SetArcCostEvaluatorOfAllVehicles(dist_cb)
-
-    demand_cb = routing.RegisterUnaryTransitCallback(lambda i: demands[manager.IndexToNode(i)])
-    routing.AddDimensionWithVehicleCapacity(demand_cb, 0, capacities, True, "Capacity")
-
-    params = pywrapcp.DefaultRoutingSearchParameters()
-    params.first_solution_strategy = routing_enums_pb2.FirstSolutionStrategy.PATH_CHEAPEST_ARC
-    params.local_search_metaheuristic = routing_enums_pb2.LocalSearchMetaheuristic.GUIDED_LOCAL_SEARCH
-    params.time_limit.seconds = 2
-
-    solution = routing.SolveWithParameters(params)
-    if not solution:
-        return None
-
-    plan = []
-    for v, (name, cap) in enumerate(fleet):
-        index = routing.Start(v)
-        nodes = []
-        while not routing.IsEnd(index):
-            nodes.append(manager.IndexToNode(index))
-            index = solution.Value(routing.NextVar(index))
-        nodes.append(0)
-
-        orders = nodes[1:-1]
-        km = sum(matrix[a][b] for a, b in zip(nodes, nodes[1:])) / 1000
-        labels = [order_ids[n - 1] if order_ids else f"Order {n}" for n in orders]
-        plan.append({
-            "vehicle": name,
-            "capacity": cap,
-            "orders": orders,
-            "order_labels": labels,
-            "distance_km": round(km, 2),
-        })
-
-    return {
-        "fleet": fleet,
-        "locations": locations,
-        "distance_matrix": matrix,
-        "plan": plan,
-    }
-
 # Initialize session state
 if "routing_data" not in st.session_state:
-    if os.path.exists("fleet_plan.pkl"):
-        with open("fleet_plan.pkl", "rb") as f:
-            loaded = pickle.load(f)
-        for p in loaded["plan"]:
-            if "order_labels" not in p:
-                p["order_labels"] = [f"Order {n}" for n in p["orders"]]
-        st.session_state.routing_data = loaded
-    else:
-        st.session_state.routing_data = None
+    st.session_state.routing_data = load_saved_plan()
 
 if "manual_orders" not in st.session_state:
     st.session_state.manual_orders = pd.DataFrame({

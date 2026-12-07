@@ -125,7 +125,7 @@ def root():
         "service": "Fleet Delivery Routing API",
         "docs": "/docs",
         "health": "/health",
-        "endpoints": ["GET /default-plan", "POST /optimize", "POST /optimize-csv"],
+        "endpoints": ["GET /default-plan", "GET /metrics", "POST /optimize", "POST /optimize-csv"],
     }
 
 
@@ -143,6 +143,14 @@ def default_plan(include_matrix: bool = Query(False)):
     if not loaded:
         raise HTTPException(status_code=404, detail="Precomputed fleet_plan.pkl not found.")
     return serialize_plan(loaded, include_matrix=include_matrix)
+
+
+@app.get("/metrics")
+def metrics():
+    if not os.path.exists("metrics.json"):
+        raise HTTPException(status_code=404, detail="Benchmark metrics.json not found. Run evaluate.py first.")
+    with open("metrics.json", "r", encoding="utf-8") as f:
+        return json.load(f)
 
 
 @app.post("/optimize")

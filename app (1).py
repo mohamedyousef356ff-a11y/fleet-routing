@@ -1,3 +1,5 @@
+import json
+import os
 import pickle
 import pandas as pd
 import folium
@@ -226,3 +228,17 @@ if data:
     html(m._repr_html_(), height=550)
 else:
     st.info("Upload a CSV file or enter orders manually above to generate a routing plan.")
+
+if os.path.exists("metrics.json"):
+    with open("metrics.json", "r", encoding="utf-8") as f:
+        bench = json.load(f)
+    summary = bench.get("summary", {})
+    with st.expander("Model Efficiency & Benchmark Metrics", expanded=False):
+        b1, b2, b3, b4 = st.columns(4)
+        b1.metric("Constraint Feasibility", f"{summary.get('constraint_feasibility_pct', 0)}%")
+        b2.metric("Saved vs. Sequential", f"{summary.get('distance_saved_vs_sequential_pct', 0)}%")
+        b3.metric("Saved vs. Greedy", f"{summary.get('distance_saved_vs_greedy_pct', 0)}%")
+        b4.metric("Avg Solve Latency", f"{summary.get('avg_end_to_end_latency_ms', 0)} ms")
+        st.caption(bench.get("evaluation_note", ""))
+        if bench.get("per_store_runs"):
+            st.dataframe(pd.DataFrame(bench["per_store_runs"]), use_container_width=True)

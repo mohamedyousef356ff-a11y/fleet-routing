@@ -7,6 +7,7 @@ A Capacitated Vehicle Routing Problem (CVRP) solver, REST API, and interactive m
 - **REST API (`api.py`):** FastAPI backend with CORS enabled and interactive Swagger docs (`/docs`):
   - `GET /health`: Service health & default plan status.
   - `GET /default-plan`: Returns the precomputed `fleet_plan.pkl` routes as JSON with polyline coordinates.
+  - `GET /metrics`: Returns solver benchmark metrics (`metrics.json`).
   - `POST /optimize`: Accepts JSON fleet, depot coordinates, and orders; returns optimized routes, distances, and coordinates per vehicle.
   - `POST /optimize-csv`: Accepts an uploaded CSV file (such as `amazon_delivery.csv`) and returns the optimized plan JSON.
 - **Interactive Streamlit Dashboard (`app (1).py`):** Configurable sidebar fleet editor, CSV upload & manual entry tabs, summary metrics, CSV/PKL downloads, and a **Folium** map.
@@ -19,6 +20,8 @@ A Capacitated Vehicle Routing Problem (CVRP) solver, REST API, and interactive m
 ├── api.py                 # FastAPI REST API server
 ├── app (1).py             # Streamlit web application & Folium map dashboard
 ├── routing_engine.py      # Shared OSRM + OR-Tools solver & plan loader
+├── evaluate.py            # Benchmark script comparing OR-Tools vs baselines
+├── metrics.json           # Saved benchmark evaluation report
 ├── requirements.txt       # Python dependencies
 ├── Dockerfile             # Container config for Render / Hugging Face Spaces
 ├── fleet_routing.ipynb    # Notebook to compute a plan offline and export fleet_plan.pkl
@@ -76,3 +79,17 @@ You can host this API for free on either **Render** or **Hugging Face Spaces**:
   1. Create a **Docker** Space on https://huggingface.co/spaces and push this repo (uses the included `Dockerfile`).
 
 > **Note:** Optimizing new orders calls the public OSRM server (`http://router.project-osrm.org/table/v1/driving/...`), so an active internet connection is required for `/optimize` and `/optimize-csv`.
+
+## Model Efficiency & Benchmark Results
+
+Evaluated via `python evaluate.py --stores 5 --orders 15` on the 5 largest single-store clusters in `amazon_delivery.csv` (75 real orders total, default 3-vehicle fleet):
+
+| Metric | Value |
+| --- | --- |
+| **Constraint Feasibility Rate** | **100.0%** (5/5 stores, 100% orders delivered within capacity) |
+| **OR-Tools Total Distance** | **297.22 km** |
+| **Sequential Assignment Baseline** | 968.98 km (**69.33% distance saved**) |
+| **Greedy Nearest-Neighbor Baseline** | 321.68 km (**7.60% distance saved**, up to 14.43% on individual stores) |
+| **Avg End-to-End Latency (OSRM + OR-Tools)** | **2,432.18 ms** |
+
+*(CVRP is a combinatorial optimization solver rather than a classifier; effectiveness is measured by constraint feasibility and distance reduction against routing baselines.)*

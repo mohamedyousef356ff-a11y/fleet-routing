@@ -1,0 +1,107 @@
+{
+  "solver": "Google OR-Tools CVRP (PATH_CHEAPEST_ARC + GUIDED_LOCAL_SEARCH) + OSRM",
+  "dataset": "amazon_delivery.csv",
+  "stores_evaluated": 5,
+  "orders_per_store": 15,
+  "fleet": [
+    {
+      "vehicle": "Fast Motorcycle",
+      "capacity": 5
+    },
+    {
+      "vehicle": "Small Van",
+      "capacity": 10
+    },
+    {
+      "vehicle": "Large Van",
+      "capacity": 20
+    }
+  ],
+  "evaluation_note": "CVRP is a combinatorial optimization solver rather than a classifier; effectiveness is measured by constraint feasibility rate and distance reduction vs. baselines.",
+  "summary": {
+    "constraint_feasibility_pct": 100.0,
+    "total_sequential_baseline_km": 968.98,
+    "total_greedy_baseline_km": 321.68,
+    "total_ortools_optimized_km": 297.22,
+    "distance_saved_vs_sequential_pct": 69.33,
+    "distance_saved_vs_greedy_pct": 7.6,
+    "avg_end_to_end_latency_ms": 2432.18
+  },
+  "per_store_runs": [
+    {
+      "store_index": 1,
+      "depot": [
+        26.911378,
+        75.789034
+      ],
+      "orders": 15,
+      "feasible": true,
+      "sequential_baseline_km": 210.61,
+      "greedy_baseline_km": 73.07,
+      "ortools_optimized_km": 72.98,
+      "saved_vs_sequential_pct": 65.35,
+      "saved_vs_greedy_pct": 0.12,
+      "total_time_ms": 2885.58
+    },
+    {
+      "store_index": 2,
+      "depot": [
+        26.914142,
+        75.805704
+      ],
+      "orders": 15,
+      "feasible": true,
+      "sequential_baseline_km": 228.65,
+      "greedy_baseline_km": 76.04,
+      "ortools_optimized_km": 65.07,
+      "saved_vs_sequential_pct": 71.54,
+      "saved_vs_greedy_pct": 14.43,
+      "total_time_ms": 2322.91
+    },
+    {
+      "store_index": 3,
+      "depot": [
+        26.902908,
+        75.792934
+      ],
+      "orders": 15,
+      "feasible": true,
+      "sequential_baseline_km": 179.34,
+      "greedy_baseline_km": 64.01,
+      "ortools_optimized_km": 55.81,
+      "saved_vs_sequential_pct": 68.88,
+      "saved_vs_greedy_pct": 12.81,
+      "total_time_ms": 2374.15
+    },
+    {
+      "store_index": 4,
+      "depot": [
+        26.902328,
+        75.794257
+      ],
+      "orders": 15,
+      "feasible": true,
+      "sequential_baseline_km": 112.39,
+      "greedy_baseline_km": 47.15,
+      "ortools_optimized_km": 45.72,
+      "saved_vs_sequential_pct": 59.32,
+      "saved_vs_greedy_pct": 3.03,
+      "total_time_ms": 2330.13
+    },
+    {
+      "store_index": 5,
+      "depot": [
+        26.892312,
+        75.806896
+      ],
+      "orders": 15,
+      "feasible": true,
+      "sequential_baseline_km": 237.99,
+      "greedy_baseline_km": 61.41,
+      "ortools_optimized_km": 57.64,
+      "saved_vs_sequential_pct": 75.78,
+      "saved_vs_greedy_pct": 6.14,
+      "total_time_ms": 2248.15
+    }
+  ]
+}

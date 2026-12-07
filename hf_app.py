@@ -53,6 +53,3 @@ fastapi_app.router.routes = [
     route for route in fastapi_app.router.routes if getattr(route, "path", None) != "/"
 ]
 app = gr.mount_gradio_app(fastapi_app, demo, path="/")
-
-if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=7860)

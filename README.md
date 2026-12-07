@@ -1,3 +1,14 @@
+---
+title: Fleet Delivery Routing API
+emoji: 🚚
+colorFrom: green
+colorTo: teal
+sdk: gradio
+sdk_version: 6.33.0
+app_file: hf_app.py
+pinned: false
+---
+
 # Fleet Delivery Routing (`fleet-routing`)
 
 A Capacitated Vehicle Routing Problem (CVRP) solver, REST API, and interactive map dashboard built with **Google OR-Tools**, **OSRM**, **FastAPI**, **Folium**, and **Streamlit**.
